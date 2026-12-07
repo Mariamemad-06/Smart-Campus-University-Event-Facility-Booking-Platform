@@ -6,4 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\CampusTime.cs" Link="Shared\CampusTime.cs" />
+  </ItemGroup>
+
 </Project>

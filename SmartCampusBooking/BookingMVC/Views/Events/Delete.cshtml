@@ -1,0 +1,11 @@
+@model EventListItem
+@{
+    ViewData["Title"] = "Delete Event";
+}
+
+<h1>Delete Event</h1>
+<p>Delete <strong>@Model.Title</strong>, scheduled for @Model.LocalStart.ToString("d MMM yyyy HH:mm") Cairo time?</p>
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">Delete event</button>
+    <a asp-action="Manage" class="btn btn-outline-secondary ms-1">Cancel</a>
+</form>

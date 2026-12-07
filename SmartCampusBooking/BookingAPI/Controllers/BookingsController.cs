@@ -6,6 +6,8 @@ using BookingAPI.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SmartCampusBooking;
+using System.Security.Claims;
 
 
 namespace BookingAPI.Controllers
@@ -24,9 +26,13 @@ namespace BookingAPI.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreateBookingAsync(CreateBookingRequest request)
+        [Authorize(Roles = "Student,Faculty")]
+        public async Task<IActionResult> CreateBookingAsync(CreateBookingRequest request, CancellationToken ct)
         {
-            //Get validated date values
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized();
+
             var startTime = request.StartTime!.Value;
             var endTime = request.EndTime!.Value;
 
@@ -36,8 +42,11 @@ namespace BookingAPI.Controllers
                 return BadRequest("End time must be after start time.");
             }
 
-            //Find the requested facility
-            var facility = _context.Facilities.Find(request.FacilityId);
+            await using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            if (!await _context.Users.AnyAsync(user => user.UserId == userId, ct))
+                return Unauthorized();
+
+            var facility = await _context.Facilities.FindAsync([request.FacilityId], ct);
 
             if (facility == null)
             {
@@ -59,11 +68,11 @@ namespace BookingAPI.Controllers
             }
 
             //Check for overlapping bookings
-            var hasConflict = _context.Bookings.Any(b =>
+            var hasConflict = await _context.Bookings.AnyAsync(b =>
                 b.FacilityId == request.FacilityId &&
                 b.Status == "Confirmed" &&
                 startTime < b.EndTime &&
-                endTime > b.StartTime);
+                endTime > b.StartTime, ct);
 
             if (hasConflict)
             {
@@ -74,7 +83,7 @@ namespace BookingAPI.Controllers
             // Create a new booking
             var booking = new Booking
             {
-                UserId = request.UserId,
+                UserId = userId,
                 FacilityId = request.FacilityId,
                 NumberOfPeople = request.NumberOfPeople,
                 StartTime = startTime,
@@ -84,7 +93,7 @@ namespace BookingAPI.Controllers
 
             //Save booking to database
             _context.Bookings.Add(booking);
-            _context.SaveChanges();
+            await _context.SaveChangesAsync(ct);
 
             // Create automatic booking confirmation notification
             await _notificationService.CreateAsync(
@@ -94,6 +103,7 @@ namespace BookingAPI.Controllers
                 NotificationTypes.BookingConfirmed,
                 booking.Id
             );
+            await transaction.CommitAsync(ct);
 
             return Ok(new
             {
@@ -125,6 +135,23 @@ namespace BookingAPI.Controllers
                 .ToList();
 
             return Ok(bookings);
+        }
+
+        [HttpGet("{id:int}/calendar")]
+        [Authorize]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> Calendar(int id, CancellationToken ct)
+        {
+            var userId = User.GetUserId();
+            var booking = await _context.Bookings.AsNoTracking()
+                .Include(item => item.Facility)
+                .SingleOrDefaultAsync(item => item.Id == id && item.UserId == userId && item.Status == "Confirmed", ct);
+            if (booking?.Facility is not { } facility) return NotFound();
+
+            var contents = CalendarExport.Create($"booking-{booking.Id}", $"Room booking: {facility.Name}",
+                facility.Location, null, CampusTime.ToUtc(booking.StartTime), CampusTime.ToUtc(booking.EndTime),
+                DateTimeOffset.UtcNow);
+            return File(contents, CalendarExport.ContentType, $"room-booking-{booking.Id}.ics");
         }
 
         [HttpPut("{id}/cancel")]

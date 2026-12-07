@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication;
+using System.Net;
 using System.Net.Http.Headers;
 namespace BookingMVC.Controllers
 {
@@ -24,31 +25,25 @@ namespace BookingMVC.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(CreateBookingViewModel model)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(CreateBookingViewModel model, CancellationToken ct)
         {
             if (!ModelState.IsValid)
             {
                 return View(model);
             }
 
-            var client = _httpClientFactory.CreateClient("BookingApi");
+            using var client = await GetAuthorizedClient();
+            if (client is null) return Challenge();
 
-            var token = await HttpContext.GetTokenAsync("access_token");
+            using var response = await client.PostAsJsonAsync("api/bookings", model, ct);
+            if (response.StatusCode == HttpStatusCode.Unauthorized) return Challenge();
+            if (response.StatusCode == HttpStatusCode.Forbidden) return Forbid();
 
-            if (string.IsNullOrEmpty(token))
-            {
-                return Challenge();
-            }
-
-            client.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue("Bearer", token);
-
-            var response = await client.PostAsJsonAsync(
-                "api/bookings", model);
 
             if (response.IsSuccessStatusCode)
             {
-                var result = await response.Content.ReadFromJsonAsync<BookingResponse>();
+                var result = await response.Content.ReadFromJsonAsync<BookingResponse>(ct);
 
                 TempData["SuccessMessage"] =
                     $"Booking created successfully! Your Booking ID is {result?.BookingId}.";
@@ -56,7 +51,9 @@ namespace BookingMVC.Controllers
                 return RedirectToAction("MyBookings");
             }
 
-            var errorMessage = await response.Content.ReadAsStringAsync();
+            var errorMessage = (int)response.StatusCode >= 500
+                ? "The booking could not be saved. Please try again."
+                : await response.Content.ReadAsStringAsync(ct);
 
             ModelState.AddModelError(string.Empty, errorMessage);
 
@@ -101,6 +98,22 @@ namespace BookingMVC.Controllers
                 .ReadFromJsonAsync<List<BookingViewModel>>();
 
             return View(bookings ?? new List<BookingViewModel>());
+        }
+
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> Calendar(int id, CancellationToken ct)
+        {
+            using var client = await GetAuthorizedClient();
+            if (client == null) return Challenge();
+
+            using var response = await client.GetAsync($"api/bookings/{id}/calendar", ct);
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return NotFound();
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized) return Challenge();
+            if (!response.IsSuccessStatusCode) return StatusCode(502);
+
+            return File(await response.Content.ReadAsByteArrayAsync(ct),
+                "text/calendar; charset=utf-8", $"room-booking-{id}.ics");
         }
 
         [HttpPost]

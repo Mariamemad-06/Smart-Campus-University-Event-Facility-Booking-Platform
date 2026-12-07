@@ -85,6 +85,9 @@
                             <td>
                                 @if (booking.Status == "Confirmed")
                                 {
+                                    <a asp-action="Calendar" asp-route-id="@booking.Id" class="btn btn-sm btn-outline-primary mb-1">
+                                        Add to calendar (.ics)
+                                    </a>
                                     <form asp-controller="Bookings"
                                           asp-action="Cancel"
                                           method="post"

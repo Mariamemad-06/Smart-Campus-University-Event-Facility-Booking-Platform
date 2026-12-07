@@ -56,6 +56,13 @@
                             </a>
                         </li>
 
+                        @if (User.IsInRole("Student") || User.IsInRole("Faculty") || User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Events" asp-action="Index">Campus Events</a>
+                            </li>
+                        }
+
                         <li class="nav-item">
                             <a class="nav-link"
                                asp-controller="Home"

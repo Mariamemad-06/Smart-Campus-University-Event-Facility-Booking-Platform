@@ -57,6 +57,57 @@ namespace BookingAPI.Migrations
                     b.ToTable("Bookings");
                 });
 
+            modelBuilder.Entity("BookingAPI.Models.CampusEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Building")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset>("EndTime")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Room")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTimeOffset>("StartTime")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StartTime", "EndTime");
+
+                    b.ToTable("Events", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Events_Schedule", "[EndTime] > [StartTime]");
+                        });
+                });
+
             modelBuilder.Entity("BookingAPI.Models.Facility", b =>
                 {
                     b.Property<int>("Id")
@@ -149,6 +200,25 @@ namespace BookingAPI.Migrations
                     b.ToTable("Roles");
                 });
 
+            modelBuilder.Entity("BookingAPI.Models.Speaker", b =>
+                {
+                    b.Property<int>("EventId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Biography")
+                        .HasMaxLength(1200)
+                        .HasColumnType("nvarchar(1200)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.HasKey("EventId");
+
+                    b.ToTable("Speakers");
+                });
+
             modelBuilder.Entity("BookingAPI.Models.User", b =>
                 {
                     b.Property<string>("UserId")
@@ -211,6 +281,15 @@ namespace BookingAPI.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("BookingAPI.Models.Speaker", b =>
+                {
+                    b.HasOne("BookingAPI.Models.CampusEvent", null)
+                        .WithOne("Speaker")
+                        .HasForeignKey("BookingAPI.Models.Speaker", "EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BookingAPI.Models.User", b =>
                 {
                     b.HasOne("BookingAPI.Models.Role", "Role")
@@ -220,6 +299,11 @@ namespace BookingAPI.Migrations
                         .IsRequired();
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("BookingAPI.Models.CampusEvent", b =>
+                {
+                    b.Navigation("Speaker");
                 });
 
             modelBuilder.Entity("BookingAPI.Models.Role", b =>

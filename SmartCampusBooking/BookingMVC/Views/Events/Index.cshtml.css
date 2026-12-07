@@ -1,0 +1,20 @@
+.event-calendar {
+    min-width: 32rem;
+    table-layout: fixed;
+}
+
+.event-calendar td {
+    height: 4.5rem;
+    vertical-align: top;
+}
+
+.event-calendar-link {
+    font-size: .82rem;
+    overflow-wrap: anywhere;
+    margin-top: .25rem;
+}
+
+.event-description {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}

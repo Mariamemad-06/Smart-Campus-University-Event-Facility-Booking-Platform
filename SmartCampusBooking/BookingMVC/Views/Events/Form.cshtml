@@ -1,0 +1,68 @@
+@model EventEditForm
+@{
+    var eventId = (int?)ViewData["EventId"];
+    var action = eventId.HasValue ? "Edit" : "Create";
+    ViewData["Title"] = eventId.HasValue ? "Edit Event" : "Create Event";
+}
+
+<h1>@ViewData["Title"]</h1>
+<p class="text-muted">Enter start and end times in Cairo time.</p>
+<form asp-action="@action" asp-route-id="@eventId" method="post" class="col-lg-9">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-md-8">
+            <label asp-for="Title" class="form-label"></label>
+            <input asp-for="Title" class="form-control" />
+            <span asp-validation-for="Title" class="text-danger"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Category" class="form-label"></label>
+            <input asp-for="Category" class="form-control" />
+            <span asp-validation-for="Category" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="StartTime" class="form-label"></label>
+            <input asp-for="StartTime" asp-format="{0:yyyy-MM-ddTHH:mm:ss}" type="datetime-local" step="1" class="form-control" />
+            <span asp-validation-for="StartTime" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="EndTime" class="form-label"></label>
+            <input asp-for="EndTime" asp-format="{0:yyyy-MM-ddTHH:mm:ss}" type="datetime-local" step="1" class="form-control" />
+            <span asp-validation-for="EndTime" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Building" class="form-label"></label>
+            <input asp-for="Building" class="form-control" />
+            <span asp-validation-for="Building" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Room" class="form-label"></label>
+            <input asp-for="Room" class="form-control" />
+            <span asp-validation-for="Room" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Description" class="form-label">Description (optional)</label>
+            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+    </div>
+    <fieldset class="border-top mt-4 pt-3">
+        <legend class="h5">Speaker profile (optional)</legend>
+        <div class="mb-3">
+            <label asp-for="SpeakerName" class="form-label"></label>
+            <input asp-for="SpeakerName" class="form-control" />
+            <span asp-validation-for="SpeakerName" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="SpeakerBiography" class="form-label"></label>
+            <textarea asp-for="SpeakerBiography" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="SpeakerBiography" class="text-danger"></span>
+        </div>
+    </fieldset>
+    <button type="submit" class="btn btn-primary">Save event</button>
+    <a asp-action="Manage" class="btn btn-outline-secondary ms-1">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

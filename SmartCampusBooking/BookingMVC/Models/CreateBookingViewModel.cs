@@ -4,9 +4,6 @@ namespace BookingMVC.Models
 {
     public class CreateBookingViewModel
     {
-        [Required(ErrorMessage = "Please enter your User ID.")]
-        public string UserId { get; set; } = string.Empty;
-
         [Range(1, int.MaxValue, ErrorMessage = "Please select a facility.")]
         public int FacilityId { get; set; }
 
