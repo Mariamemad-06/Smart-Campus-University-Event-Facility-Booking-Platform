@@ -87,6 +87,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IFacilityService, FacilityService>();
 builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<ChatbotService>();
 
 // Existing OpenAPI
 builder.Services.AddOpenApi();
@@ -106,4 +107,5 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.Run();
+await app.RunAsync();
+

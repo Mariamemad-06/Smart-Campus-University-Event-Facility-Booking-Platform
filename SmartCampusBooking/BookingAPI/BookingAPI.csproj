@@ -87,4 +87,27 @@
     <Service Include="{508349b6-6b84-4df5-91f0-309beebad82d}" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Update="DTOs\LoginRequest.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>LoginRequest.cs</DependentUpon>
+    </Compile>
+    <Compile Update="DTOs\RegisterRequest.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>RegisterRequest.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Models\Role.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Role.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Models\User.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>User.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
 </Project>

@@ -1,7 +1,4 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
-
-// Write your JavaScript code.
+﻿
 // Notification Bell
 document.addEventListener("DOMContentLoaded", function () {
 
@@ -11,7 +8,6 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
 
     const countUrl = badge.dataset.countUrl;
-
     let previousCount = null;
 
     async function updateNotificationCount() {
@@ -27,26 +23,20 @@ document.addEventListener("DOMContentLoaded", function () {
             const data = await response.json();
             const count = data.count ?? 0;
 
-            // Update badge number
             if (count > 0) {
                 badge.textContent = count > 99 ? "99+" : count;
                 badge.classList.remove("d-none");
-            }
-            else {
+            } else {
                 badge.textContent = "";
                 badge.classList.add("d-none");
             }
 
-            // Ring the bell when the unread count increases
             if (previousCount !== null && count > previousCount) {
                 const bell = document.querySelector(".notification-bell-icon");
 
                 if (bell) {
                     bell.classList.remove("ringing");
-
-                    // Restart animation
                     void bell.offsetWidth;
-
                     bell.classList.add("ringing");
                 }
             }
@@ -58,9 +48,96 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Fetch immediately when page loads
     updateNotificationCount();
-
-    // Check again every 15 seconds
     setInterval(updateNotificationCount, 15000);
+});
+
+
+// Campus Assistant Chatbot
+document.addEventListener("DOMContentLoaded", function () {
+
+    const toggleButton = document.getElementById("chatbot-toggle");
+    const closeButton = document.getElementById("chatbot-close");
+    const chatWindow = document.getElementById("chatbot-window");
+
+    if (!toggleButton || !closeButton || !chatWindow)
+        return;
+
+    toggleButton.addEventListener("click", function () {
+        chatWindow.classList.remove("d-none");
+    });
+
+    closeButton.addEventListener("click", function () {
+        chatWindow.classList.add("d-none");
+    });
+
+    // Send chatbot messages
+    const chatForm = document.getElementById("chatbot-form");
+    const chatInput = document.getElementById("chatbot-input");
+    const messagesContainer = document.getElementById("chatbot-messages");
+
+    if (!chatForm || !chatInput || !messagesContainer)
+        return;
+
+    function addMessage(message, className) {
+        const messageElement = document.createElement("div");
+        messageElement.className = className;
+        messageElement.textContent = message;
+
+        messagesContainer.appendChild(messageElement);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    chatForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        const message = chatInput.value.trim();
+
+        if (!message)
+            return;
+
+        addMessage(message, "user-message");
+        chatInput.value = "";
+
+        const sendButton = chatForm.querySelector("button[type='submit']");
+        sendButton.disabled = true;
+
+        try {
+            const response = await fetch("/Chatbot/Ask", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ message: message })
+            });
+
+            if (!response.ok)
+                throw new Error("Chatbot request failed. Status: " + response.status);
+
+            const data = await response.json();
+
+            addMessage(data.reply, "bot-message");
+
+            if (data.suggestions && Array.isArray(data.suggestions)) {
+                data.suggestions.forEach(function (suggestion) {
+                    addMessage(
+                        suggestion.title + "\n" + suggestion.details,
+                        "bot-message"
+                    );
+                });
+            }
+        }
+        catch (error) {
+            console.error("Chatbot error:", error);
+            addMessage(
+                "Sorry, something went wrong. Please try again.",
+                "bot-message"
+            );
+        }
+        finally {
+            sendButton.disabled = false;
+            chatInput.focus();
+        }
+    });
 });

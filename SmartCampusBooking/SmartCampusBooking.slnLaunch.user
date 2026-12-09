@@ -4,11 +4,13 @@
     "Projects": [
       {
         "Path": "BookingAPI\\BookingAPI.csproj",
-        "Action": "Start"
+        "Action": "Start",
+        "DebugTarget": "http"
       },
       {
         "Path": "BookingMVC\\BookingMVC.csproj",
-        "Action": "Start"
+        "Action": "Start",
+        "DebugTarget": "http"
       }
     ]
   }

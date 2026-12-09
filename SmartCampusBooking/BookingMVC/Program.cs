@@ -5,11 +5,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 // MVC controllers and views
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpContextAccessor();
 
 // Connect MVC to BookingAPI over HTTPS
 builder.Services.AddHttpClient("BookingApi", client =>
 {
-    client.BaseAddress = new Uri("https://localhost:7011/");
+    client.BaseAddress = new Uri("http://localhost:5151/");
 });
 
 // Configure authentication cookies

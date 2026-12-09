@@ -107,3 +107,143 @@ body {
         transform: rotate(0);
     }
 }
+
+    /* ===== Campus Assistant Chatbot ===== */
+
+    #campus-chatbot {
+        position: fixed;
+        bottom: 25px;
+        right: 25px;
+        z-index: 1050;
+        font-family: Arial, sans-serif;
+    }
+
+    #chatbot-toggle {
+        width: 60px;
+        height: 60px;
+        border: none;
+        border-radius: 50%;
+        background: #0d6efd;
+        color: white;
+        font-size: 27px;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    #chatbot-window {
+        position: absolute;
+        bottom: 75px;
+        right: 0;
+        width: 350px;
+        height: 450px;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    #chatbot-window.d-none {
+        display: none !important;
+    }
+
+    .chatbot-header {
+        background: #0d6efd;
+        color: white;
+        padding: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .chatbot-header strong, .chatbot-header small {
+        display: block;
+    }
+
+    .chatbot-header small {
+        margin-top: 4px;
+        opacity: 0.85;
+    }
+
+    #chatbot-close {
+        background: transparent;
+        border: none;
+        color: white;
+        font-size: 25px;
+        cursor: pointer;
+    }
+
+    #chatbot-messages {
+        flex: 1;
+        padding: 15px;
+        overflow-y: auto;
+        background: #f8f9fa;
+    }
+
+    .bot-message, .user-message {
+        padding: 10px 13px;
+        border-radius: 12px;
+        margin-bottom: 12px;
+        max-width: 85%;
+        font-size: 14px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .bot-message {
+        background: #e9ecef;
+        color: #212529;
+        margin-right: auto;
+    }
+
+    .user-message {
+        background: #0d6efd;
+        color: white;
+        margin-left: auto;
+    }
+
+    #chatbot-form {
+        display: flex;
+        gap: 8px;
+        padding: 12px;
+        border-top: 1px solid #ddd;
+        background: white;
+    }
+
+    #chatbot-input {
+        flex: 1;
+        min-width: 0;
+        border: 1px solid #ced4da;
+        border-radius: 20px;
+        padding: 9px 12px;
+        outline: none;
+    }
+
+    #chatbot-form button {
+        border: none;
+        background: #0d6efd;
+        color: white;
+        border-radius: 20px;
+        padding: 8px 14px;
+        cursor: pointer;
+    }
+
+    #chatbot-form button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    @media (max-width: 450px) {
+        #chatbot-window {
+            width: calc(100vw - 30px);
+            right: -10px;
+            height: 420px;
+        }
+
+        #campus-chatbot {
+            right: 20px;
+            bottom: 20px;
+        }
+    }
+
