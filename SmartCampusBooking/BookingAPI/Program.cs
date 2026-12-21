@@ -1,9 +1,10 @@
 using BookingAPI.Data;
+using BookingAPI.Models;
+using BookingAPI.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using System.Text;
-using BookingAPI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -97,6 +98,59 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    // Automatically create a local development Admin account
+    using var scope = app.Services.CreateScope();
+
+    var db = scope.ServiceProvider
+        .GetRequiredService<BookingDbContext>();
+
+    var adminEmail = app.Configuration["DevAdmin:Email"]
+        ?.Trim().ToLowerInvariant();
+
+    var adminPassword = app.Configuration["DevAdmin:Password"];
+
+    if (!string.IsNullOrWhiteSpace(adminEmail) &&
+        !string.IsNullOrWhiteSpace(adminPassword))
+    {
+        var adminRole = await db.Roles
+            .SingleOrDefaultAsync(r => r.RoleName == "Admin");
+
+        if (adminRole == null)
+        {
+            throw new InvalidOperationException(
+                "Admin role missing. Run Update-Database first.");
+        }
+
+        var existingUser = await db.Users
+            .FirstOrDefaultAsync(u => u.Email == adminEmail);
+
+        if (existingUser == null)
+        {
+            var admin = new User
+            {
+                FullName = "System Administrator",
+                Email = adminEmail,
+                RoleId = adminRole.RoleId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var hasher = new PasswordHasher<User>();
+
+            admin.PasswordHash =
+                hasher.HashPassword(admin, adminPassword);
+
+            db.Users.Add(admin);
+            await db.SaveChangesAsync();
+
+            Console.WriteLine("Admin account created successfully.");
+        }
+        else if (existingUser.RoleId != adminRole.RoleId)
+        {
+            Console.WriteLine(
+                "Admin email already belongs to a non-Admin account.");
+        }
+    }
 }
 
 app.UseHttpsRedirection();
@@ -108,4 +162,3 @@ app.UseAuthorization();
 app.MapControllers();
 
 await app.RunAsync();
-

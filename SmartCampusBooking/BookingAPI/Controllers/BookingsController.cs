@@ -127,7 +127,7 @@ namespace BookingAPI.Controllers
                 {
                     b.Id,
                     b.FacilityId,
-                    FacilityName = b.Facility.Name,
+                    FacilityName = b.Facility == null ? "Unavailable" : b.Facility.Name,
                     b.StartTime,
                     b.EndTime,
                     b.Status
