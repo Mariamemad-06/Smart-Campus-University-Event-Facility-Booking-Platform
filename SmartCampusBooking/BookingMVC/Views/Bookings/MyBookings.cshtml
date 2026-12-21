@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "My Bookings";
+    var registrations = ViewBag.EventRegistrations as List<BookingMVC.Models.EventRegistrationViewModel> ?? new();
 }
 
 <div class="container mt-5">
@@ -102,6 +103,83 @@
                                             Cancel
                                         </button>
                                     </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">
+                                        No actions available
+                                    </span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+    }
+
+    <h3 class="mt-5 mb-3">My Events</h3>
+
+    @if (!registrations.Any())
+    {
+        <div class="alert alert-info">
+            No event bookings to show.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+
+                <thead class="table-dark">
+                    <tr>
+                        <th>Event</th>
+                        <th>Location</th>
+                        <th>Start Time</th>
+                        <th>End Time</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in registrations)
+                    {
+                        <tr>
+                            <td>@item.Title</td>
+                            <td>@item.Building, @item.Room</td>
+                            <td>@item.LocalStart.ToString("dd MMM yyyy hh:mm tt")</td>
+                            <td>@item.LocalEnd.ToString("dd MMM yyyy hh:mm tt")</td>
+
+                            <td>
+                                <span class="badge @(item.Status == "Registered" ? "bg-success" : "bg-secondary")">
+                                    @item.Status
+                                </span>
+                            </td>
+
+                            <td>
+                                @if (item.Status == "Registered")
+                                {
+                                    <a asp-controller="Events" asp-action="Calendar" asp-route-id="@item.EventId"
+                                       class="btn btn-sm btn-outline-primary mb-1">
+                                        Add to calendar (.ics)
+                                    </a>
+
+                                    @if (item.StartTime > DateTimeOffset.UtcNow)
+                                    {
+                                        <form asp-controller="Bookings"
+                                              asp-action="CancelEvent"
+                                              method="post"
+                                              onsubmit="return confirm('Are you sure you want to cancel this event booking?');">
+
+                                            <input type="hidden" name="eventId" value="@item.EventId" />
+
+                                            <button type="submit" class="btn btn-danger btn-sm">
+                                                Cancel
+                                            </button>
+                                        </form>
+                                    }
                                 }
                                 else
                                 {

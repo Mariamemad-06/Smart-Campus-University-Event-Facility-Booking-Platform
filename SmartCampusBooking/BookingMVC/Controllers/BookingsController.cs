@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication;
 using System.Net;
 using System.Net.Http.Headers;
+using Microsoft.AspNetCore.Mvc.Rendering;
+
 namespace BookingMVC.Controllers
 {
     [Authorize(Roles = "Student,Faculty")]
@@ -19,8 +21,9 @@ namespace BookingMVC.Controllers
         }
 
         [HttpGet]
-        public IActionResult Create()
+        public async Task<IActionResult> CreateAsync()
         {
+           
             return View();
         }
 
@@ -97,6 +100,13 @@ namespace BookingMVC.Controllers
             var bookings = await response.Content
                 .ReadFromJsonAsync<List<BookingViewModel>>();
 
+            using var eventsResponse = await client.GetAsync("api/events/my-registrations");
+            if (eventsResponse.IsSuccessStatusCode)
+                ViewBag.EventRegistrations = await eventsResponse.Content
+                    .ReadFromJsonAsync<List<EventRegistrationViewModel>>();
+            else
+                ViewBag.ErrorMessage = "Your event bookings could not be loaded.";
+
             return View(bookings ?? new List<BookingViewModel>());
         }
 
@@ -142,6 +152,25 @@ namespace BookingMVC.Controllers
 
             return RedirectToAction(nameof(MyBookings));
         }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelEvent(int eventId)
+        {
+            using var client = await GetAuthorizedClient();
+            if (client == null) return Challenge();
+
+            using var response = await client.PutAsync($"api/events/{eventId}/register/cancel", null);
+
+            if (response.IsSuccessStatusCode)
+                TempData["SuccessMessage"] = "Event booking cancelled successfully!";
+            else
+                TempData["ErrorMessage"] = await response.Content.ReadAsStringAsync();
+
+            return RedirectToAction(nameof(MyBookings));
+        }
+
+
     }
 
     public class BookingResponse

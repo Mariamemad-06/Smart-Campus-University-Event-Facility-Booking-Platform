@@ -19,6 +19,7 @@ namespace BookingAPI.Data
 
         public DbSet<User> Users { get; set; }
         public DbSet<Role> Roles { get; set; }
+        public DbSet<EventRegistration> EventRegistrations { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -65,6 +66,21 @@ namespace BookingAPI.Data
                 e.HasKey(speaker => speaker.EventId);
                 e.Property(speaker => speaker.Name).HasMaxLength(160);
                 e.Property(speaker => speaker.Biography).HasMaxLength(1200);
+            });
+
+            modelBuilder.Entity<CampusEvent>()
+                        .Property(item => item.Capacity)
+                        .HasDefaultValue(30);   // existing events get 30 seats
+
+            modelBuilder.Entity<EventRegistration>(e =>
+            {
+                e.Property(r => r.Status).HasMaxLength(20);
+                e.HasIndex(r => new { r.EventId, r.UserId }).IsUnique();
+                e.HasOne(r => r.Event).WithMany().HasForeignKey(r => r.EventId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                e.HasOne<User>().WithMany().HasForeignKey(r => r.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
 

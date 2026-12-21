@@ -5,8 +5,10 @@ using BookingAPI.Models;
 using BookingAPI.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using SmartCampusBooking;
+using System.Data;
 using System.Security.Claims;
 
 
@@ -36,84 +38,88 @@ namespace BookingAPI.Controllers
             var startTime = request.StartTime!.Value;
             var endTime = request.EndTime!.Value;
 
-           
             if (startTime >= endTime)
             {
                 return BadRequest("End time must be after start time.");
             }
 
-            await using var transaction = await _context.Database.BeginTransactionAsync(ct);
-            if (!await _context.Users.AnyAsync(user => user.UserId == userId, ct))
-                return Unauthorized();
-
-            var facility = await _context.Facilities.FindAsync([request.FacilityId], ct);
-
-            if (facility == null)
+            try
             {
-                return NotFound("Facility not found.");
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+
+                if (!await _context.Users.AnyAsync(user => user.UserId == userId, ct))
+                    return Unauthorized();
+
+                var facility = await _context.Facilities.FindAsync([request.FacilityId], ct);
+
+                if (facility == null)
+                {
+                    return NotFound("Facility not found.");
+                }
+
+                if (facility.Status == "Maintenance")
+                {
+                    return BadRequest("This facility is currently under maintenance.");
+                }
+
+                if (request.NumberOfPeople > facility.Capacity)
+                {
+                    return BadRequest($"This facility can accommodate only {facility.Capacity} people.");
+                }
+
+                //Check for overlapping bookings
+                var hasConflict = await _context.Bookings.AnyAsync(b =>
+                    b.FacilityId == request.FacilityId &&
+                    b.Status == "Confirmed" &&
+                    startTime < b.EndTime &&
+                    endTime > b.StartTime, ct);
+
+                if (hasConflict)
+                {
+                    return Conflict("This facility is already booked during this time.");
+                }
+
+                // Create a new booking
+                var booking = new Booking
+                {
+                    UserId = userId,
+                    FacilityId = request.FacilityId,
+                    NumberOfPeople = request.NumberOfPeople,
+                    StartTime = startTime,
+                    EndTime = endTime,
+                    Status = "Confirmed"
+                };
+
+                //Save booking to database
+                _context.Bookings.Add(booking);
+                await _context.SaveChangesAsync(ct);
+
+                // Create automatic booking confirmation notification
+                await _notificationService.CreateAsync(
+                    booking.UserId,
+                    "Booking Confirmed",
+                    $"Your booking for {facility.Name} has been confirmed successfully.",
+                    NotificationTypes.BookingConfirmed,
+                    booking.Id
+                );
+                await transaction.CommitAsync(ct);
+
+                return Ok(new
+                {
+                    Message = "Booking created successfully!",
+                    BookingId = booking.Id,
+                    FacilityName = facility.Name,
+                    booking.StartTime,
+                    booking.EndTime
+                });
             }
-
-           
-            if (facility.Status == "Maintenance")
+            catch (Exception ex) when (ex.GetBaseException() is SqlException { Number: 1205 })
             {
-                return BadRequest(
-                    "This facility is currently under maintenance.");
+                return Conflict("Someone else was booking at the same time. Please try again.");
             }
-
-         
-            if (request.NumberOfPeople > facility.Capacity)
-            {
-                return BadRequest(
-                    $"This facility can accommodate only {facility.Capacity} people.");
-            }
-
-            //Check for overlapping bookings
-            var hasConflict = await _context.Bookings.AnyAsync(b =>
-                b.FacilityId == request.FacilityId &&
-                b.Status == "Confirmed" &&
-                startTime < b.EndTime &&
-                endTime > b.StartTime, ct);
-
-            if (hasConflict)
-            {
-                return Conflict(
-                    "This facility is already booked during this time.");
-            }
-
-            // Create a new booking
-            var booking = new Booking
-            {
-                UserId = userId,
-                FacilityId = request.FacilityId,
-                NumberOfPeople = request.NumberOfPeople,
-                StartTime = startTime,
-                EndTime = endTime,
-                Status = "Confirmed"
-            };
-
-            //Save booking to database
-            _context.Bookings.Add(booking);
-            await _context.SaveChangesAsync(ct);
-
-            // Create automatic booking confirmation notification
-            await _notificationService.CreateAsync(
-                booking.UserId,
-                "Booking Confirmed",
-                $"Your booking for {facility.Name} has been confirmed successfully.",
-                NotificationTypes.BookingConfirmed,
-                booking.Id
-            );
-            await transaction.CommitAsync(ct);
-
-            return Ok(new
-            {
-                Message = "Booking created successfully!",
-                BookingId = booking.Id,
-                FacilityName = facility.Name,
-                booking.StartTime,
-                booking.EndTime
-            });
         }
+
 
         [HttpGet("my-bookings")]
         [Authorize]
@@ -174,6 +180,11 @@ namespace BookingAPI.Controllers
                 return BadRequest("Booking is already cancelled.");
             }
 
+            if (CampusTime.ToUtc(booking.StartTime) <= DateTimeOffset.UtcNow)
+            {
+                return BadRequest("Only upcoming bookings can be cancelled.");
+            }
+
             booking.Status = "Cancelled";
 
             await _context.SaveChangesAsync();
@@ -193,5 +204,7 @@ namespace BookingAPI.Controllers
                 BookingId = booking.Id
             });
         }
+
+        
     }
 }

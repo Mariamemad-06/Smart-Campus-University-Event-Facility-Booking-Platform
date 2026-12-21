@@ -9,6 +9,14 @@
 }
 
 <h1 class="mb-3">Campus Events</h1>
+@if (TempData["EventStatus"] is string status)
+{
+    <div class="alert alert-success">@status</div>
+}
+@if (TempData["EventError"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
 <form asp-action="Index" method="get" class="row g-3 align-items-end mb-4">
     <input type="hidden" name="month" value="@month" />
     <div asp-validation-summary="All" class="text-danger col-12"></div>
@@ -130,6 +138,13 @@
                             {
                                 <p class="event-description text-muted">@speaker.Biography</p>
                             }
+                        }
+                        @if ((User.IsInRole("Student") || User.IsInRole("Faculty")) && item.StartTime > DateTimeOffset.UtcNow)
+                        {
+                            <form asp-action="Register" asp-route-id="@item.Id" method="post" class="d-inline">
+                                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                <button type="submit" class="btn btn-sm btn-primary mt-2">Book Event</button>
+                            </form>
                         }
                         <a asp-action="Calendar" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary mt-2">Add to calendar (.ics)</a>
                     </div>

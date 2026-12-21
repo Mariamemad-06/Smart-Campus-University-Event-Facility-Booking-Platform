@@ -210,4 +210,23 @@ public sealed class EventsController(IHttpClientFactory factory) : Controller
         HttpStatusCode.NotFound => NotFound(),
         _ => StatusCode(502, "The event service could not complete this request.")
     };
+
+    [HttpPost("/events/{id:int}/register")]
+    [Authorize(Roles = "Student,Faculty")]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> Register(int id, string? returnUrl, CancellationToken ct) =>
+    WithApiAsync(async client =>
+    {
+        using var response = await client.PostAsync($"api/events/{id}/register", null, ct);
+
+        if (response.IsSuccessStatusCode)
+            TempData["EventStatus"] = "You are registered for the event.";
+        else if (response.StatusCode is HttpStatusCode.BadRequest
+                 or HttpStatusCode.NotFound or HttpStatusCode.Conflict)
+            TempData["EventError"] = await response.Content.ReadAsStringAsync(ct);
+        else
+            return ApiError(response);
+
+        return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : "/events");
+    }, ct);
 }

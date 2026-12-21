@@ -12,4 +12,5 @@ public sealed class CampusEvent
     public DateTimeOffset EndTime { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public Speaker? Speaker { get; set; }
+    public int Capacity { get; set; } = 30;
 }
