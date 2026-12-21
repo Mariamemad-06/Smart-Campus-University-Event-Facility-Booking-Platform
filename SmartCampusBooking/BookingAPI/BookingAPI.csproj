@@ -45,6 +45,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\CampusTime.cs" Link="Shared\CampusTime.cs" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
